@@ -56,22 +56,23 @@ function countdown(){ const ms = toTop(), m = Math.floor(ms / 6e4), s = Math.flo
 countdown(); setInterval(countdown, 1000);
 
 // ---- the sky, live from Open-Meteo
-const cityHtml = c => `<div class="cty${c.mm > 0 ? " wet" : ""}" data-lat="${c.lat}" data-lon="${c.lon}"><span>${c.name}<small>${c.country}</small></span><b>${c.mm > 0 ? fmt.mm(c.mm) : sky(c.code).toLowerCase()}</b><i style="--w:${Math.min(100, (c.mm || 0) / 4 * 100)}%"></i></div>`;
+const W1 = c => c.mm != null && c.mm >= .1;
+const cityHtml = c => `<div class="cty${W1(c) ? " wet" : ""}" data-lat="${c.lat}" data-lon="${c.lon}"><span>${c.name}<small>${c.country}</small></span><b>${W1(c) ? fmt.mm(c.mm) : sky(c.code).toLowerCase()}</b><i style="--w:${Math.min(100, (c.mm || 0) / 4 * 100)}%"></i></div>`;
 async function skyNow(){ try { const s = await api("sky"); live.sky = s; W.setSky(s);
     const cs = s.cities.slice().sort((a, b) => (b.mm || 0) - (a.mm || 0) || (wetCode(b.code) - wetCode(a.code))); $("#cities").innerHTML = cs.map(cityHtml).join("");
     $$("#cities .cty").forEach(e => e.addEventListener("click", () => { W.focus = { lat: +e.dataset.lat, lon: +e.dataset.lon }; W.drag = 0; W.dragV = 0; W.go("spot"); W.st.you = 0; setTimeout(() => { W.go(cur); }, 4200); S.cue("pin"); }));
     tick($("#nWet"), s.wetCities, v => Math.round(v)); set("nAt", "updated " + fmt.hm(s.at) + " UTC");
     set("sWet", s.wetCities + " of " + s.cities.length); set("sNet", s.net.wet + " of " + s.net.points); set("h2a", s.net.wet + " of " + s.net.points);
-    const wet = cs.filter(c => c.mm > 0).slice(0, 4); live.tags = wet.map(c => ({ lat: c.lat, lon: c.lon, html: `<b>${c.name}</b><span>${fmt.mm(c.mm)}</span>` })); tagsNow();
+    const wet = cs.filter(W1).slice(0, 4); live.tags = wet.map(c => ({ lat: c.lat, lon: c.lon, html: `<b>${c.name}</b><span>${fmt.mm(c.mm)}</span>` })); tagsNow();
     $("#tape").innerHTML = tapeHtml(cs);
-    const top = cs[0]; set("h2b", top && top.mm > 0 ? top.name + " · " + fmt.mm(top.mm) : "none right now"); }
+    const top = cs[0]; set("h2b", top && W1(top) ? top.name + " · " + fmt.mm(top.mm) : "none right now"); }
   catch (e) { if (!live.sky) $("#cities").innerHTML = '<div class="empty">Open-Meteo isn\'t answering right now. Retrying.</div>'; set("nAt", "can't read the sky · retrying"); } }
 skyNow(); setInterval(skyNow, 5 * 6e4);
 async function solNow(){ try { const s = await api("sol"); live.sol = s; set("sSol", fmt.usd(s.price)); } catch (e) {} } solNow(); setInterval(solNow, 6e4);
 
 // ---- labels on the globe and the live tape
 function tagsNow(){ const y = live.you ? [{ lat: live.you.lat, lon: live.you.lon, you: true, html: `<b>Your spot</b><span>${live.you.country}${live.wx && live.wx.lastHour ? " · " + fmt.mm(live.wx.lastHour.mm) : ""}</span>` }] : []; W.setTags((live.tags || []).concat(y)); }
-const tapeHtml = cs => { const wet = cs.filter(c => c.mm > 0), dry = cs.length - wet.length;
+const tapeHtml = cs => { const wet = cs.filter(W1), dry = cs.length - wet.length;
   const items = wet.map(c => `<span><i></i>${c.name} <b>${fmt.mm(c.mm)}</b></span>`).concat([`<span class="dry">dry in ${dry} of ${cs.length} cities</span>`, `<span class="dry">${live.sky ? live.sky.net.wet + " of " + live.sky.net.points + " land points in rain" : ""}</span>`]);
   const row = items.join(""); return `<div class="tr">${row}${row}</div>`; };
 
@@ -93,7 +94,7 @@ async function find(addr, quiet){ addr = String(addr || "").trim(); if (!B58.tes
   term.print("spot <i>" + fmt.short4(addr) + "</i> → " + s.lat.toFixed(4) + ", " + s.lon.toFixed(4) + " · " + s.country + " · " + (s.round + 1) + " round" + (s.round ? "s" : ""));
   tagsNow(); try { const w = await api("wx", { lat: s.lat.toFixed(2), lon: s.lon.toFixed(2) }); live.wx = w; paintWx(w); tagsNow(); } catch (e) { ["pSky", "pLast", "pNext", "pTemp"].forEach(id => set(id, D)); toast("can't read the weather there right now"); } }
 function paintWx(w){ const nx = w.next[0];
-  set("pSky", w.now.mm > 0 ? fmt.mm(w.now.mm) + " now" : sky(w.now.code)); set("pLast", w.lastHour ? fmt.mm(w.lastHour.mm) : D);
+  set("pSky", w.now.mm >= .1 ? fmt.mm(w.now.mm) + " now" : sky(w.now.code)); set("pLast", w.lastHour ? fmt.mm(w.lastHour.mm) : D);
   set("pNext", nx && nx.p != null ? nx.p + "% rain" : D); set("pTemp", w.now.temp != null ? w.now.temp.toFixed(1) + "°C" : D);
   const mx = Math.max(2, ...w.next.map(h => h.mm || 0));
   $("#pBars").innerHTML = w.next.map((h, i) => `<div class="${i === 0 ? "nx" : ""}" title="${fmt.hm(h.t)} UTC · ${fmt.mm(h.mm)} · ${h.p == null ? D : h.p + "%"}"><span class="p" style="height:${h.p || 0}%"></span><span class="m" style="height:${Math.min(100, (h.mm || 0) / mx * 100)}%"></span></div>`).join("");
@@ -134,8 +135,8 @@ if (CFG.keeper) set("kAddr", fmt.short4(CFG.keeper));
 // ---- the terminal
 term.add("spot", "spot <wallet> · where it lives", async a => { const w = a[0] || randomWallet(); $("#w").value = w; await find(w); $("#spot").scrollIntoView({ behavior: "smooth" }); term.close(); });
 term.add("sky", "how much of the world is raining", () => live.sky ? live.sky.wetCities + " of 50 cities · " + live.sky.net.wet + " of " + live.sky.net.points + " land points · " + fmt.hm(live.sky.at) + " UTC" : "reading the sky…");
-term.add("wet", "the wettest cities now", () => live.sky ? live.sky.cities.filter(c => c.mm > 0).sort((a, b) => b.mm - a.mm).slice(0, 8).map(c => "  " + c.name.padEnd(16) + fmt.mm(c.mm)).join("\n") || "dry in all 50 cities right now" : "reading the sky…");
-term.add("wx", "wx <lat> <lon> · weather at any point", async a => { const w = await api("wx", { lat: a[0], lon: a[1] }); return (w.country || "sea") + " · now " + (w.now.mm > 0 ? fmt.mm(w.now.mm) : sky(w.now.code)) + " · last hour " + (w.lastHour ? fmt.mm(w.lastHour.mm) : D) + " · next :00 " + (w.next[0] && w.next[0].p != null ? w.next[0].p + "%" : D); });
+term.add("wet", "the wettest cities now", () => live.sky ? live.sky.cities.filter(W1).sort((a, b) => b.mm - a.mm).slice(0, 8).map(c => "  " + c.name.padEnd(16) + fmt.mm(c.mm)).join("\n") || "dry in all 50 cities right now" : "reading the sky…");
+term.add("wx", "wx <lat> <lon> · weather at any point", async a => { const w = await api("wx", { lat: a[0], lon: a[1] }); return (w.country || "sea") + " · now " + (w.now.mm >= .1 ? fmt.mm(w.now.mm) : sky(w.now.code)) + " · last hour " + (w.lastHour ? fmt.mm(w.lastHour.mm) : D) + " · next :00 " + (w.next[0] && w.next[0].p != null ? w.next[0].p + "%" : D); });
 term.add("next", "time to the next payout", () => "next payout in " + Math.ceil(toTop() / 6e4) + " min, at :00 UTC");
 term.add("split", "split <bag> <mm> <pot> <rest>", a => { const bag = +a[0] || 1e6, mm = +a[1] || 2, pot = +a[2] || 50, rest = +a[3] || 2e8, w = weight(bag, mm); return "weight " + fmt.num(w) + " · share " + (w / (w + rest) * 100).toFixed(3) + "% · " + fmt.usd(pot * w / (w + rest), 4); });
 term.add("rules", "the eight rules", () => ["≥100,000 RAIN at :00 UTC", "spot = SHA-256(address), land only", "precipitation in the hour that just ended", "≥0.1 mm, capped at 10 mm", "share = bag × mm ÷ Σ", "paid in USDC, ≥97% of market", "dry hour: pot rolls over", "under $0.05: owed"].map((r, i) => "  " + (i + 1) + ". " + r).join("\n"));

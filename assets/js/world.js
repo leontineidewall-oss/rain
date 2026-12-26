@@ -70,7 +70,7 @@ export class World {
         vec3 base = vec3(.55,.66,.80); vec3 wet = vec3(.50,.92,1.15); gl_FragColor = vec4(mix(base, wet, vW), a * vA * mix(.62, 1., vW)); }` }));
     this.spin.add(this.dots); this.paintWet(); }
   // the sky: wet points from Open-Meteo. each becomes a cloud, a radar glow and falling streaks
-  setSky(sky){ if (!sky) return; const pts = []; (sky.grid || []).forEach(g => { if (g[2] > 0) pts.push({ lat: g[0], lon: g[1], mm: g[2] }); }); (sky.cities || []).forEach(c => { if (c.mm > 0) pts.push({ lat: c.lat, lon: c.lon, mm: c.mm }); });
+  setSky(sky){ if (!sky) return; const pts = []; (sky.grid || []).forEach(g => { if (g[2] >= .1) pts.push({ lat: g[0], lon: g[1], mm: g[2] }); }); (sky.cities || []).forEach(c => { if (c.mm >= .1) pts.push({ lat: c.lat, lon: c.lon, mm: c.mm }); });
     this.wet = pts.slice(0, 90); this.buildRain(); this.paintWet(); this.buildPins(); }
   paintWet(){ if (!this.dots) return; const W = this.wetA, L = this.LL, cells = this.wet.map(w => ({ v: vec(w.lat, w.lon), k: Math.min(1, .45 + w.mm / 6), r: Math.cos((5 + Math.min(4, w.mm)) * D2R) }));
     for (let i = 0; i < W.length; i++) { const p = vec(L[i * 2], L[i * 2 + 1]); let best = 0; for (const c of cells) { const d = p.dot(c.v); if (d > c.r) best = Math.max(best, c.k * (d - c.r) / (1 - c.r) * 1.6); } W[i] = Math.min(1, best); }
