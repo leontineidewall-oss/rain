@@ -15,7 +15,7 @@
 <script type="importmap">{"imports":{"three":"/assets/vendor/three.module.js","three/addons/":"/assets/vendor/addons/"}}</script>
 </head>
 <body data-s="hero">
-<canvas id="world" aria-hidden="true"></canvas><div class="veil"></div>
+<canvas id="world" aria-hidden="true"></canvas><div class="veil"></div><div id="tags" aria-hidden="true"></div>
 
 <div id="intro" hidden><div class="bk"></div>
   <div class="ln" data-at=".06">Somewhere, right now,</div><div class="ln" data-at=".3">it's raining.</div><div class="ln" data-at=".54">Someone there is getting paid.</div>
@@ -41,6 +41,7 @@
     <div class="rv"><div class="next"><span class="lbl">Next payout · :00 UTC</span><span class="cd" id="cd">--:--</span></div><div class="note" id="heroNote">payouts start the first :00 UTC after launch</div></div>
   </div></div>
   <div class="strip"><div><div class="k">Cities in rain</div><div class="v" id="sWet">—</div></div><div><div class="k">Land points in rain</div><div class="v" id="sNet">—</div></div><div><div class="k">SOL</div><div class="v" id="sSol">—</div></div><div><div class="k">Paid out</div><div class="v" id="sOut">—</div></div></div>
+  <div class="tape" id="tape" aria-label="raining now"><div class="tr"><span class="dry">reading the sky…</span></div></div>
 </section>
 
 <section class="sec" id="now" data-s="now">
