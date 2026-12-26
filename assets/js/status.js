@@ -1,5 +1,5 @@
 // rain · status: every live source, checked from here
-import { $, api, clock, navSolid, term, fmt, spot, earth } from "./core.js";
+import { $, api, clock, navSolid, term, fmt, spot, earth } from "./core.js?v=3";
 clock(); navSolid(); term.init();
 const checks = [
   ["The sky", "Open-Meteo · 50 cities and a land net", async () => { const s = await api("sky"); return s.wetCities + " of 50 cities in rain · " + s.net.wet + " of " + s.net.points + " land points · " + fmt.hm(s.at) + " UTC"; }],

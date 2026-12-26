@@ -1,7 +1,7 @@
 // rain · the home page: the world, the intro, the live sky, your spot, one hour, the split, the pot, the ledger
-import { World } from "./world.js";
-import { Score } from "./sound.js";
-import { $, $$, api, fmt, set, clock, navSolid, toast, reveal, term, tick, earth, spot, sky, wetCode, weight, randomWallet, connect, toTop, B58, CFG, MIN_BAG, CAP_MM, MIN_MM, D } from "./core.js";
+import { World } from "./world.js?v=3";
+import { Score } from "./sound.js?v=3";
+import { $, $$, api, fmt, set, clock, navSolid, toast, reveal, term, tick, earth, spot, sky, wetCode, weight, randomWallet, connect, toTop, B58, CFG, MIN_BAG, CAP_MM, MIN_MM, D } from "./core.js?v=3";
 
 const Q = new URLSearchParams(location.search), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const low = Q.has("lowfx") || (navigator.hardwareConcurrency || 8) < 4 || innerWidth <= 700;
