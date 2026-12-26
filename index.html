@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAIN</title>
+<meta name="description" content="Make it rain. Literally. Every wallet has a spot on Earth. Every hour, $RAIN's creator fees go to the holders where it's raining, read live from Open-Meteo.">
+<meta name="theme-color" content="#03060b">
+<meta property="og:title" content="RAIN"><meta property="og:description" content="Make it rain. Literally."><meta property="og:image" content="/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/mr.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/isi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/rain.css">
+<script>try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem("rain:intro")&&!location.hash&&!q.has("nointro")&&!q.has("w")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("i")}catch(e){}</script>
+<script src="/assets/js/config.js"></script>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three.module.js","three/addons/":"/assets/vendor/addons/"}}</script>
+</head>
+<body data-s="hero">
+<canvas id="world" aria-hidden="true"></canvas><div class="veil"></div>
+
+<div id="intro" hidden><div class="bk"></div>
+  <div class="ln" data-at=".06">Somewhere, right now,</div><div class="ln" data-at=".3">it's raining.</div><div class="ln" data-at=".54">Someone there is getting paid.</div>
+  <button class="tap" id="tap">tap for sound</button><button class="skip" id="skip">skip ›</button></div>
+
+<nav class="nav" id="nav">
+  <a class="logo" href="/" aria-label="rain"><i></i>rain</a>
+  <div class="links"><a href="#now">Raining now</a><a href="#spot">Your spot</a><a href="#hour">The hour</a><a href="#split">The split</a><a href="#pot">The pot</a><a href="#ledger">Ledger</a><a href="#rules">Rules</a><a href="/docs">Docs</a></div>
+  <div class="nr"><span class="clock"><i class="dot"></i>payout in <span id="navCd">--:--</span></span>
+    <button class="snd" id="snd" aria-label="sound"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><svg class="of" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <a class="btn p sm" href="#spot">Find your spot</a></div>
+</nav>
+
+<nav class="rail" id="rail"><a href="#top" data-for="top"><span>Top</span><i></i></a><a href="#now" data-for="now"><span>01 Now</span><i></i></a><a href="#spot" data-for="spot"><span>02 Spot</span><i></i></a><a href="#hour" data-for="hour"><span>03 Hour</span><i></i></a><a href="#split" data-for="split"><span>04 Split</span><i></i></a><a href="#pot" data-for="pot"><span>05 Pot</span><i></i></a><a href="#ledger" data-for="ledger"><span>06 Ledger</span><i></i></a><a href="#rules" data-for="rules"><span>07 Rules</span><i></i></a><a href="#faq" data-for="faq"><span>08 FAQ</span><i></i></a></nav>
+
+<main>
+<section class="hero" id="top" data-s="hero">
+  <div class="wrap"><div class="half">
+    <div class="eye rv"><i class="dot"></i>A pump.fun coin on Solana · paid in USDC</div>
+    <h1 class="rv">Make it rain.<br><em>Literally.</em></h1>
+    <p class="lead rv">Every wallet has a spot on Earth. Every hour, $RAIN's creator fees go to the holders where it's raining.</p>
+    <div class="cta rv"><a class="btn p" href="#spot">Find your spot</a><a class="btn g" href="#hour">Watch an hour</a></div>
+    <div class="rv"><div class="next"><span class="lbl">Next payout · :00 UTC</span><span class="cd" id="cd">--:--</span></div><div class="note" id="heroNote">payouts start the first :00 UTC after launch</div></div>
+  </div></div>
+  <div class="strip"><div><div class="k">Cities in rain</div><div class="v" id="sWet">—</div></div><div><div class="k">Land points in rain</div><div class="v" id="sNet">—</div></div><div><div class="k">SOL</div><div class="v" id="sSol">—</div></div><div><div class="k">Paid out</div><div class="v" id="sOut">—</div></div></div>
+</section>
+
+<section class="sec" id="now" data-s="now">
+  <div class="wrap"><div class="half right">
+    <div class="eye rv"><b>01</b> Raining right now</div>
+    <h2 class="rv">Right now,<br><em>here.</em></h2>
+    <p class="sub rv">Live from Open-Meteo: 50 cities and an even net of points over land, refreshed every 15 minutes.</p>
+    <div class="nowbig rv"><span class="big" id="nWet">—</span><span class="of">of 50 cities in rain · <b id="nAt">—</b></span></div>
+    <div class="cities rv" id="cities"><div class="empty">reading the sky…</div></div>
+  </div></div>
+</section>
+
+<section class="sec" id="spot" data-s="spot">
+  <div class="wrap"><div class="half">
+    <div class="eye rv"><b>02</b> Your spot</div>
+    <h2 class="rv">Your wallet<br><em>lives here.</em></h2>
+    <p class="sub rv">SHA-256 of your address. The first eight bytes are a point on Earth. Sea? Hash again. Same wallet, same spot, forever.</p>
+    <form class="find rv" id="find"><input class="inp" id="w" placeholder="Paste a Solana address" spellcheck="false" autocomplete="off"><button class="btn p" type="submit">Find</button></form>
+    <div class="small rv"><button id="rnd" type="button">Random wallet</button><button id="mine" type="button">Use my wallet</button></div>
+    <div class="spot glass" id="spotCard" hidden>
+      <div class="sp1"><div><div class="k">Your spot</div><div class="place" id="pPlace">—</div><div class="coord" id="pCoord">—</div></div><div class="rnd"><div class="k">Rounds</div><div class="v" id="pRounds">—</div></div></div>
+      <div class="hash" id="pHash">—</div>
+      <div class="sp2"><div><div class="k">Sky now</div><div class="v" id="pSky">—</div></div><div><div class="k">Last hour</div><div class="v" id="pLast">—</div></div><div><div class="k">Next :00</div><div class="v" id="pNext">—</div></div><div><div class="k">Air</div><div class="v" id="pTemp">—</div></div></div>
+      <div class="fc"><div class="fch"><span>Next 24 hours at your spot</span><span class="lg"><i class="mm"></i>mm <i class="pp"></i>chance</span></div><div class="bars" id="pBars"></div><div class="fcx" id="pHrs"></div></div>
+      <div class="share"><button class="btn g sm" id="save" type="button">Save card</button><a class="btn g sm" id="post" target="_blank" rel="noopener">Post on X</a><button class="btn g sm" id="copy" type="button">Copy link</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="pin" id="hour" data-s="h0" style="--h:620vh">
+  <div class="stick"><div class="wrap"><div class="half right">
+    <div class="eye"><b>03</b> One hour, minute by minute</div>
+    <div class="bar" id="hbar"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+    <div class="steps" id="hsteps">
+      <div class="step" data-i="0"><div class="min">:00 · COLLECT</div><h3>The fees come in.</h3><p>The keeper claims $RAIN's creator fees: 0.30% of every trade on the curve, then the PumpSwap creator share after graduation.</p>
+        <div class="inst glass"><div class="row"><span>next claim</span><b id="h0a">—</b></div><div class="row"><span>fees since :00</span><b id="h0b">—</b></div></div></div>
+      <div class="step" data-i="1"><div class="min">:01 · COUNT</div><h3>Every holder, from the chain.</h3><p>Every wallet with at least 100,000 $RAIN is counted. Pools and program accounts drop out. Each one already has its spot.</p>
+        <div class="inst glass"><div class="row"><span>holders</span><b id="h1a">—</b></div><div class="row"><span>minimum bag</span><b>100,000 RAIN</b></div></div></div>
+      <div class="step" data-i="2"><div class="min">:02 · READ THE SKY</div><h3>Who got rain?</h3><p>Open-Meteo's rain, showers or snow at each spot, for the hour that just ended. 0.1 mm counts. More than 10 mm counts as 10.</p>
+        <div class="inst glass"><div class="row"><span>land points in rain now</span><b id="h2a">—</b></div><div class="row"><span>wettest city now</span><b id="h2b">—</b></div></div></div>
+      <div class="step" data-i="3"><div class="min">:03 · SPLIT</div><h3>Bag times rain.</h3><p>Your share is your bag times your rain, over everyone's bag times rain. Dry spots get nothing this hour.</p>
+        <div class="inst glass mono eq">share = bag × mm ÷ Σ(bag × mm)</div></div>
+      <div class="step" data-i="4"><div class="min">:04 · PAY</div><h3>It rains USDC.</h3><p>The pot is swapped to USDC through Jupiter at no less than 97% of market, then sent five holders per transaction, each with a memo naming the hour.</p>
+        <div class="inst glass"><div class="row"><span>paid in</span><b>USDC</b></div><div class="row"><span>worst price</span><b>97% of market</b></div></div></div>
+      <div class="step" data-i="5"><div class="min">:05 · RECORD</div><h3>On the ledger.</h3><p>The hour, the pot, every payout and its transaction go on the public ledger. Then the sky gets read again.</p>
+        <div class="inst glass"><div class="row"><span>hours recorded</span><b id="h5a">—</b></div><div class="row"><span>next hour in</span><b id="h5b">—</b></div></div></div>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="sec" id="split" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>04</b> The split</div><h2 class="rv">Your share<br><em>of a wet hour.</em></h2></div><p class="rv">Set a bag, the rain on your spot and the rest of the field. The math is the keeper's, line for line.</p></div>
+    <div class="calc glass rv">
+      <div class="in">
+        <div class="fld"><label>Your bag <b id="cBagV">—</b></label><input type="range" id="cBag" min="4.5" max="8" step=".01" value="6.5"></div>
+        <div class="fld"><label>Rain on your spot, last hour <b id="cMmV">—</b></label><input type="range" id="cMm" min="0" max="12" step=".1" value="2.4"></div>
+        <div class="fld"><label>Everyone else's bag × rain <b id="cRestV">—</b></label><input type="range" id="cRest" min="6" max="10" step=".01" value="8.3"></div>
+        <div class="fld"><label>Pot this hour <b id="cPotV">—</b></label><input type="range" id="cPot" min="0" max="3" step=".01" value="1.7"></div>
+      </div>
+      <div class="out">
+        <div class="k">You get this hour</div><div class="big" id="cOut">—</div>
+        <div class="rows"><div><span>your weight</span><b id="cW">—</b></div><div><span>your share</span><b id="cShare">—</b></div><div><span>rain counted</span><b id="cMmC">—</b></div><div><span>status</span><b id="cSt">—</b></div></div>
+        <div class="fine">A calculator. Real pots show in the ledger once $RAIN trades.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pot" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>05</b> The pot</div><h2 class="rv">This hour's<br><em>pot.</em></h2></div><p class="rv" id="potNote">Starts the first :00 UTC after launch. Until then every number here is a dash.</p></div>
+    <div class="grid2 rv"><div><div class="k">Fees since :00</div><div class="v" id="oNow">—</div></div><div><div class="k">Paid last hour</div><div class="v" id="oLast">—</div></div><div><div class="k">Holders paid last hour</div><div class="v" id="oWet">—</div></div>
+      <div><div class="k">Paid in total</div><div class="v" id="oSum">—</div></div><div><div class="k">Holders</div><div class="v" id="oHold">—</div></div><div><div class="k">Market cap</div><div class="v" id="oMcap">—</div></div></div>
+  </div>
+</section>
+
+<section class="sec" id="ledger" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>06</b> The ledger</div><h2 class="rv">Every hour,<br><em>on the record.</em></h2></div><p class="rv">Each row is one :00 UTC: the pot, who got rain, the wettest spot and the transactions.</p></div>
+    <div class="tw glass rv"><table><thead><tr><th>Hour</th><th>Pot</th><th>Holders paid</th><th>Wettest spot</th><th>Proof</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">No hours yet. The first payout lands at the first :00 UTC after $RAIN trades.</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="sec" id="rules" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>07</b> The rules</div><h2 class="rv">Eight rules.<br><em>All numbers.</em></h2></div><p class="rv">Written once. The keeper runs them at every :00 UTC.</p></div>
+    <div class="rules rv">
+      <div><span>01</span><b>Who</b><p>Every wallet holding at least 100,000 $RAIN at :00 UTC.</p></div>
+      <div><span>02</span><b>Where</b><p>One spot per wallet, from SHA-256 of its address. Land only. It never moves.</p></div>
+      <div><span>03</span><b>What counts</b><p>Open-Meteo precipitation at your spot for the hour that just ended: rain, showers or snow.</p></div>
+      <div><span>04</span><b>How much</b><p>At least 0.1 mm. Anything above 10 mm counts as 10, so one storm can't take the hour.</p></div>
+      <div><span>05</span><b>The split</b><p>Bag × mm, over the sum of everyone's bag × mm.</p></div>
+      <div><span>06</span><b>Paid in</b><p>USDC, bought through Jupiter at no less than 97% of market. Otherwise the pot waits an hour.</p></div>
+      <div><span>07</span><b>Dry hour</b><p>If no holder got rain, the whole pot rolls into the next hour.</p></div>
+      <div><span>08</span><b>Small shares</b><p>Under $0.05 is owed, not lost, and carried until it's worth sending.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="hood" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>08</b> Under the hood</div><h2 class="rv">What runs<br><em>each hour.</em></h2></div><p class="rv">Every part, what it does and what you can check.</p></div>
+    <div class="tw glass rv"><table><thead><tr><th>Part</th><th>Does</th><th>Check it</th></tr></thead><tbody>
+      <tr><td><b>Spot</b></td><td>SHA-256(address) → bytes 0–3 latitude, 4–7 longitude, rehash on sea</td><td>In this page, any wallet</td></tr>
+      <tr><td><b>Land</b></td><td>Half-degree grid from Natural Earth 1:50m, Antarctica left out</td><td><a href="/assets/data/earth.bin">earth.bin</a></td></tr>
+      <tr><td><b>Sky</b></td><td>Open-Meteo hourly precipitation at every holder's spot</td><td>Any spot, live, above</td></tr>
+      <tr><td><b>Keeper</b></td><td>The creator wallet: claims fees, counts holders, pays</td><td id="kAddr">set at launch</td></tr>
+      <tr><td><b>Swap</b></td><td>Jupiter, USDC out, minimum 97% of market</td><td>Every transaction</td></tr>
+      <tr><td><b>Memo</b></td><td>rain:v1:&lt;hour&gt; on every payout</td><td>Solscan</td></tr>
+    </tbody></table></div>
+    <div class="nots rv" id="not">
+      <div><b>A forecast model, not a rain gauge.</b><p>Open-Meteo blends weather models and radar. A spot can be wet on paper and dry outside your window.</p></div>
+      <div><b>Your spot can't move.</b><p>It comes from your address. A new wallet gets a new spot.</p></div>
+      <div><b>The keeper is trusted.</b><p>It holds the creator key. Every payout is on chain and in the ledger.</p></div>
+      <div><b>No promise of rain or money.</b><p>Payouts depend on volume and weather. Not financial advice.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq" data-s="wide">
+  <div class="wrap">
+    <div class="head"><div><div class="eye rv"><b>09</b> Questions</div><h2 class="rv">The obvious<br><em>questions.</em></h2></div><p class="rv">Short answers. The <a class="au" href="/docs">docs</a> have the rest.</p></div>
+    <div class="faq rv">
+      <details><summary>Can I pick my spot?</summary><p>No. It comes from SHA-256 of your address, so nobody picks it and anyone can check it. A different wallet lands somewhere else.</p></details>
+      <details><summary>Why land only?</summary><p>So every spot is a real place with a name. If the hash lands on sea, it's hashed again until it lands on land.</p></details>
+      <details><summary>Does snow count?</summary><p>Yes. Open-Meteo's precipitation includes rain, showers and snow, measured as water.</p></details>
+      <details><summary>What if it rains everywhere, or nowhere?</summary><p>Everywhere: the pot splits by bag × rain. Nowhere: the pot rolls into the next hour.</p></details>
+      <details><summary>Why cap at 10 mm?</summary><p>So one monsoon spot can't take the whole hour. Above 10 mm, every spot counts the same.</p></details>
+      <details><summary>When does it start?</summary><p>The first :00 UTC after $RAIN trades. The sky and your spot are live now.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="end" id="end" data-s="close">
+  <div class="wrap"><h2 class="rv">Make it rain.<br><em>Literally.</em></h2><div class="cta rv"><a class="btn p" href="#spot">Find your spot</a><a class="btn g" href="#top">Back to the top</a></div></div>
+</section>
+</main>
+
+<footer><span>independent. not affiliated with pump.fun or Open-Meteo. not financial advice.</span><span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="/docs">docs</a> · <a href="/status">status</a> · <span id="utc">--:--:--</span> UTC</span></footer>
+
+<button class="tbtn" id="tbtn">&gt;_ press /</button>
+<div class="term glass" id="term"><div class="wt"><i></i><i></i><i></i><span>rain@sky:~</span><span class="r">esc to close</span></div><pre id="tout"></pre><form id="tf"><span>›</span><input id="tin" autocomplete="off" spellcheck="false" placeholder="type help"></form></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="/assets/js/home.js"></script>
+</body>
+</html>

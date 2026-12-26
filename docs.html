@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#03060b"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" type="image/png"><link rel="stylesheet" href="/assets/css/rain.css"><title>RAIN · Docs</title></head><body>
+<nav class="nav solid" id="nav"><a class="logo" href="/" aria-label="rain"><i></i>rain</a><div class="links"><a href="/#now">Raining now</a><a href="/#spot">Your spot</a><a href="/#hour">The hour</a><a href="/#rules">Rules</a><a href="/docs">Docs</a><a href="/status">Status</a></div><div class="nr"><span class="clock"><i class="dot"></i><span id="utc">--:--:--</span> UTC</span><a class="btn p sm" href="/#spot">Find your spot</a></div></nav>
+<main class="page"><div class="wrap man">
+<div class="eye"><b>RAIN(7)</b> · the manual</div>
+<h1>rain</h1><p>Every wallet has a spot on Earth. Every hour, $RAIN's creator fees go to the holders where it's raining.</p>
+<div class="toc"><a href="#name">1 name</a><a href="#spot">2 the spot</a><a href="#hour">3 the hour</a><a href="#seq">4 sequence</a><a href="#math">5 the split</a><a href="#rules">6 rules</a><a href="#sky">7 the sky</a><a href="#record">8 the record</a><a href="#api">9 public api</a><a href="#limits">10 limits</a></div>
+<h2 id="name">1 · Name</h2><p><b>rain</b> · a pump.fun coin on Solana, supply 1,000,000,000. Its creator wallet is a keeper. At every :00 UTC the keeper claims the creator fees since the last hour and pays them, in USDC, to the holders whose spot got rain in the hour that just ended, weighted by bag × rain.</p>
+<h2 id="spot">2 · The spot</h2><pre>h        = sha256(utf8(address))
+u        = uint32_be(h[0:4]) / 2^32
+v        = uint32_be(h[4:8]) / 2^32
+lat      = asin(2u - 1)          even over the sphere, not crowded at the poles
+lon      = 360v - 180
+land?    earth.bin, the 0.5° cell that holds (lat, lon)
+sea      h = sha256(h) and read again, up to 64 rounds
+result   the first point on land. it never changes</pre>
+<p>The land grid is <b>720 × 360</b> half-degree cells rasterized from Natural Earth 1:50m countries, with Antarctica left out. A cell counts as land when at least half of it is land. Byte <b>0</b> is sea, any other byte is the country's index in <b>names.json</b>. Both files are public: <a class="au" href="/assets/data/earth.bin">earth.bin</a>, <a class="au" href="/assets/data/names.json">names.json</a>. About 7 in 10 first tries land on sea, so most wallets take a few rounds.</p>
+<h2 id="hour">3 · The hour</h2><pre>:00  collect   the keeper claims creator fees (0.30% of every curve trade; PumpSwap creator share after)
+:01  count     every wallet with >= 100,000 $RAIN; owners off the ed25519 curve (pools, programs) drop out
+:02  sky       each holder's spot: Open-Meteo hourly precipitation for the hour that just ended
+:03  split     weight = bag × min(mm, 10) if mm >= 0.1, else 0
+:04  pay       SOL -> USDC through Jupiter (>= 97% of market), 5 holders per transaction, memo rain:v1:&lt;hour&gt;
+:05  record    the hour, the pot, every payout and its transaction</pre>
+<h2 id="seq">4 · Sequence</h2><pre>  CLOCK       KEEPER            PUMP.FUN       SOLANA RPC       OPEN-METEO       JUPITER        HOLDERS
+    | :00       |                  |               |                |               |               |
+    |---------->|--- claim fees -->|               |                |               |               |
+    |           |--- holders >= 100k --------------->|                |               |               |
+    |           |  spot = sha256(address) ... land   |                |               |               |
+    |           |--- precipitation, last hour, every spot ----------->|               |               |
+    |           |  weight = bag x min(mm, 10)        |                |               |               |
+    |           |--- SOL -> USDC (>= 97%) --------------------------------------------->|               |
+    |           |--- USDC, memo rain:v1:&lt;hour&gt;, 5 per tx ---------------------------------------->|
+    |           |--- publish: hour, pot, wet spots, payouts, txs                                        |</pre>
+<h2 id="math">5 · The split</h2><p>Each holder's weight is <b>bag × mm</b>, where mm is the precipitation at their spot for the hour that just ended, counted from <b>0.1 mm</b> and capped at <b>10 mm</b>. Their payout is <b>pot × weight ÷ Σ weight</b>. A holder with no rain has weight 0. If every weight is 0, nothing is paid and the pot rolls into the next hour.</p>
+<h2 id="rules">6 · Rules</h2><ul><li><b>who</b> · ≥ 100,000 $RAIN at :00 UTC; pools, the curve and programs don't count.</li><li><b>where</b> · one spot per wallet, from its address; land only; it never moves.</li><li><b>what counts</b> · precipitation: rain, showers and snow as water.</li><li><b>how much</b> · ≥ 0.1 mm; above 10 mm counts as 10.</li><li><b>paid in</b> · USDC; the swap must return ≥ 97% of market value or the pot waits an hour.</li><li><b>dry hour</b> · the pot rolls over.</li><li><b>small shares</b> · under $0.05 is owed and carried forward.</li><li><b>new accounts</b> · a USDC account is opened for a first payout, paid from that share.</li></ul>
+<h2 id="sky">7 · The sky</h2><p>Weather comes from <b>Open-Meteo</b>, which blends national weather models and, where it has them, radar. The page reads two things: the sky now at 50 cities and an even net of land points (a Fibonacci sphere of 500 points, kept where the grid says land), refreshed every 15 minutes, and any single spot's last hour and next 24 hours. The keeper reads hourly precipitation at every holder's spot. Weather data by <a class="au" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, CC BY 4.0.</p>
+<h2 id="record">8 · The record</h2><p>One row per :00 UTC: <b>t</b>, <b>pot</b>, <b>paid</b>, <b>wet</b> holders, the wettest spot (<b>place</b>, <b>mm</b>), and every payout transaction. Dry hours are written too, with the rolled amount.</p>
+<h2 id="api">9 · Public API</h2><pre>GET /api/rain?a=sky              50 cities and the land net, now
+GET /api/rain?a=wx&amp;lat=&amp;lon=     one point: now, the hour that just ended, the next 24 hours
+GET /api/rain?a=spot&amp;w=&lt;address&gt; the spot rule, run on the server
+GET /api/rain?a=sol              SOL price
+GET /api/rain?a=coin             $RAIN, once set
+GET /api/rain?a=hours            the ledger
+GET /api/rain?a=config           what's set: mint, keeper, weather source</pre>
+<h2 id="limits">10 · Limits</h2><ul><li><b>a model, not a gauge</b> · Open-Meteo's precipitation is a blend of models. It can say rain where a street stayed dry, and the reverse.</li><li><b>half-degree land</b> · coasts are coarse; a spot near the shore can be called sea and rehashed.</li><li><b>the keeper is trusted</b> · it holds the creator key. Every payout is on chain and in the ledger.</li><li><b>volume</b> · the pot is whatever the fees are. No volume, no pot.</li><li><b>not advice</b> · nothing here is financial advice. Not affiliated with pump.fun, Jupiter or Open-Meteo.</li></ul>
+</div></main>
+<footer><span>rain · independent, not affiliated with pump.fun, Jupiter or Open-Meteo · not financial advice</span><span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="/">home</a> · <a href="/docs">docs</a> · <a href="/status">status</a></span></footer>
+<button class="tbtn" id="tbtn">&gt;_ press /</button><div class="term glass" id="term"><div class="wt"><i></i><i></i><i></i><span>rain@sky:~</span><span class="r">esc to close</span></div><pre id="tout"></pre><form id="tf"><span>›</span><input id="tin" autocomplete="off" spellcheck="false" placeholder="type help"></form></div><div class="toast" id="toast"></div>
+<script type="module" src="/assets/js/page.js"></script></body></html>
