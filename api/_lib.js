@@ -50,8 +50,8 @@ async function sky(){ return cached("sky", 9e5, async () => {
   const cur = r => r && r.current ? r.current : {}, at = cur(rows[0]).time ? Date.parse(cur(rows[0]).time + "Z") : Date.now();
   const cities = CITIES.map((c, i) => { const x = cur(rows[i]); return { name: c[0], country: c[1], lat: c[2], lon: c[3], mm: n(x.precipitation), code: n(x.weather_code), t: n(x.temperature_2m), day: x.is_day === 1 }; });
   const grid = GRID.map((g, k) => { const x = cur(rows[CITIES.length + k]); return [g[0], g[1], n(x.precipitation)]; });
-  const wet = grid.filter(g => g[2] > 0).length;
-  return { at, cities, grid, net: { points: grid.length, wet }, wetCities: cities.filter(c => c.mm > 0).length }; }); }
+  const wet = grid.filter(g => g[2] >= .1).length;
+  return { at, cities, grid, net: { points: grid.length, wet }, wetCities: cities.filter(c => c.mm >= .1).length }; }); }
 // one spot: now, the hour that just ended, the next 24 hours
 async function wx(lat, lon){ lat = n(lat); lon = n(lon); if (lat == null || lon == null || lat < -90 || lat > 90 || lon < -180 || lon > 180) throw Object.assign(new Error("enter a latitude and longitude"), { status: 400 });
   lat = +lat.toFixed(2); lon = +lon.toFixed(2);
