@@ -56,7 +56,7 @@ export class World {
       h5: { dist: 4.09, shift: -.2, lat: 20, lon: null, spin: 3, beams: .6, pins: .7, rain: .8, you: 0, split: 1 },
       wide: { dist: 6.07, shift: 0, lat: 18, lon: null, spin: 3, beams: .4, pins: .5, rain: .8, you: 0, split: 0 },
       close: { dist: 3.83, shift: 0, lat: 22, lon: null, spin: 3, beams: .9, pins: .7, rain: 1, you: 0, split: 0 } };
-    this.target = "hero"; this.focus = null; this.wet = []; this.pinsW = []; this.introT = null; this.last = performance.now(); this.t0 = this.last; this.lonSpin = 8;
+    this.target = "hero"; this.drag = 0; this.dragV = 0; this.tags = []; this.focus = null; this.wet = []; this.pinsW = []; this.introT = null; this.last = performance.now(); this.t0 = this.last; this.lonSpin = 8;
     this.C = new EffectComposer(R); this.C.addPass(new RenderPass(S, this.cam)); if (!low) { this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .55, .5, .8); this.C.addPass(this.bloom); } this.C.addPass(new OutputPass());
     this.resize(); addEventListener("resize", () => this.resize()); }
   // land dots from the half-degree grid
@@ -125,7 +125,8 @@ export class World {
     if (S.focus && this.focus) { let d = ((this.focus.lon - this.lonSpin + 540) % 360) - 180; this.lonSpin += d * k; st.lat = lerp(st.lat, this.focus.lat * .85, k); }
     else { this.lonSpin += (S.spin || 0) * dt; st.lat = lerp(st.lat, S.lat, k); }
     if (this.introT != null) this.lonSpin = lerp(-40, 8, ease(clamp(this.introT, 0, 1)));
-    this.spin.rotation.y = -this.lonSpin * D2R; this.tilt.rotation.x = st.lat * D2R;
+    if (!this.dragging) { this.drag += this.dragV * dt; this.dragV *= Math.pow(.04, dt); }
+    this.spin.rotation.y = -(this.lonSpin - this.drag) * D2R; this.tilt.rotation.x = st.lat * D2R;
     const dist = st.dist * (mob ? 1.35 : 1); this.cam.position.set(0, 0, dist); this.cam.lookAt(0, 0, 0); this.cam.setViewOffset(this.w, this.h, -st.shift * this.w, mob ? -this.h * .08 : 0, this.w, this.h);
     this.stars.rotation.y = time * .004;
     // rain falls toward the ground
@@ -139,5 +140,12 @@ export class World {
     if (this.you) { const G = this.you, u = G.userData; this.youT = Math.min(1, (this.youT || 0) + dt * .8); const y = st.you * eout(this.youT);
       u.beam.material.opacity = .9 * y; u.beam.scale.set(1, .0001 + .42 * y, 1); u.glow.material.opacity = .9 * y; u.glow.scale.setScalar(.12 + .02 * Math.sin(time * 3)); u.core.material.opacity = y; u.core.scale.setScalar(.018);
       u.rings.forEach(m => { const f = (time * .45 + m.userData.ph) % 1; m.scale.setScalar(.01 + f * .16); m.material.opacity = (1 - f) * .8 * y; }); }
+    this.placeTags();
     this.C.render(); }
+  // HTML labels pinned to places on the globe: shown only while they face the camera
+  setTags(list){ const box = document.getElementById("tags"); if (!box) return; box.innerHTML = ""; this.tags = list.map(t => { const el = document.createElement("div"); el.className = "tag" + (t.you ? " you" : ""); el.innerHTML = t.html; box.appendChild(el); return Object.assign({ el, v: vec(t.lat, t.lon, 1.01) }, t); }); }
+  placeTags(){ if (!this.tags.length) return; this.scene || (this.scene = this.S); this.S.updateMatrixWorld(); const cp = this.cam.position, show = this.tagsOn !== false && this.introT == null;
+    for (const t of this.tags) { const w = t.v.clone().applyMatrix4(this.spin.matrixWorld), face = w.clone().normalize().dot(cp.clone().sub(w).normalize()), p = w.clone().project(this.cam);
+      const on = show && face > .3 && (!t.you || this.st.you > .5) && (t.you || !this.st.you || this.st.you < .5);
+      t.el.style.opacity = on ? Math.min(1, (face - .3) / .25) : 0; t.el.style.transform = `translate(${((p.x + 1) / 2 * this.w).toFixed(1)}px,${((1 - p.y) / 2 * this.h).toFixed(1)}px)`; } }
   snapshot(){ this.C.render(); return this.cv.toDataURL("image/png"); } }

@@ -6,7 +6,7 @@ import { $, $$, api, fmt, set, clock, navSolid, toast, reveal, term, tick, earth
 const Q = new URLSearchParams(location.search), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const low = Q.has("lowfx") || (navigator.hardwareConcurrency || 8) < 4 || innerWidth <= 700;
 const W = new World($("#world"), { low, keep: true }); window.__rain = W;
-const S = new Score(); const live = { sky: null, you: null, wx: null, hours: null, coin: null, sol: null };
+const S = new Score(); const live = { sky: null, you: null, wx: null, hours: null, coin: null, sol: null, tags: [] };
 clock(); navSolid(); term.init(); reveal();
 
 const sb = $("#snd"); sb.classList.toggle("off", !S.on);
@@ -44,7 +44,7 @@ function onScroll(){ const mid = innerHeight * .5; let s = secs[0]; for (const e
   if (s === hEl) { const p = prog(hEl) * 6, i = Math.floor(p), f = p - i; st = "h" + i; hbar.forEach((b, k) => b.style.transform = "scaleX(" + (k < i ? 1 : k === i ? f : 0) + ")");
     if (i !== lastStep) { lastStep = i; hsteps.forEach((e, k) => e.classList.toggle("on", k === i)); S.cue("tick"); if (i === 2) S.cue("pour"); if (i === 4) S.cue("pay"); } }
   if (st === "spot" && !live.you) st = "spot";
-  if (st !== cur) { cur = st; document.body.dataset.s = st; W.go(st); }
+  if (st !== cur) { cur = st; document.body.dataset.s = st; W.go(st); W.tagsOn = /^(hero|now|spot|close|h2|h3|h4)$/.test(st); }
   rail.forEach(a => a.classList.toggle("on", a.dataset.for === s.id || a.dataset.for === RAIL[s.id])); links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + s.id)); }
 addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
 
@@ -59,13 +59,27 @@ countdown(); setInterval(countdown, 1000);
 const cityHtml = c => `<div class="cty${c.mm > 0 ? " wet" : ""}" data-lat="${c.lat}" data-lon="${c.lon}"><span>${c.name}<small>${c.country}</small></span><b>${c.mm > 0 ? fmt.mm(c.mm) : sky(c.code).toLowerCase()}</b><i style="--w:${Math.min(100, (c.mm || 0) / 4 * 100)}%"></i></div>`;
 async function skyNow(){ try { const s = await api("sky"); live.sky = s; W.setSky(s);
     const cs = s.cities.slice().sort((a, b) => (b.mm || 0) - (a.mm || 0) || (wetCode(b.code) - wetCode(a.code))); $("#cities").innerHTML = cs.map(cityHtml).join("");
-    $$("#cities .cty").forEach(e => e.addEventListener("click", () => { W.setYou({ lat: +e.dataset.lat, lon: +e.dataset.lon }); W.focus = { lat: +e.dataset.lat, lon: +e.dataset.lon }; W.go("spot"); setTimeout(() => W.go(cur), 4200); S.cue("pin"); }));
+    $$("#cities .cty").forEach(e => e.addEventListener("click", () => { W.focus = { lat: +e.dataset.lat, lon: +e.dataset.lon }; W.drag = 0; W.dragV = 0; W.go("spot"); W.st.you = 0; setTimeout(() => { W.go(cur); }, 4200); S.cue("pin"); }));
     tick($("#nWet"), s.wetCities, v => Math.round(v)); set("nAt", "updated " + fmt.hm(s.at) + " UTC");
     set("sWet", s.wetCities + " of " + s.cities.length); set("sNet", s.net.wet + " of " + s.net.points); set("h2a", s.net.wet + " of " + s.net.points);
+    const wet = cs.filter(c => c.mm > 0).slice(0, 4); live.tags = wet.map(c => ({ lat: c.lat, lon: c.lon, html: `<b>${c.name}</b><span>${fmt.mm(c.mm)}</span>` })); tagsNow();
+    $("#tape").innerHTML = tapeHtml(cs);
     const top = cs[0]; set("h2b", top && top.mm > 0 ? top.name + " · " + fmt.mm(top.mm) : "none right now"); }
   catch (e) { if (!live.sky) $("#cities").innerHTML = '<div class="empty">Open-Meteo isn\'t answering right now. Retrying.</div>'; set("nAt", "can't read the sky · retrying"); } }
 skyNow(); setInterval(skyNow, 5 * 6e4);
 async function solNow(){ try { const s = await api("sol"); live.sol = s; set("sSol", fmt.usd(s.price)); } catch (e) {} } solNow(); setInterval(solNow, 6e4);
+
+// ---- labels on the globe and the live tape
+function tagsNow(){ const y = live.you ? [{ lat: live.you.lat, lon: live.you.lon, you: true, html: `<b>Your spot</b><span>${live.you.country}${live.wx && live.wx.lastHour ? " · " + fmt.mm(live.wx.lastHour.mm) : ""}</span>` }] : []; W.setTags((live.tags || []).concat(y)); }
+const tapeHtml = cs => { const wet = cs.filter(c => c.mm > 0), dry = cs.length - wet.length;
+  const items = wet.map(c => `<span><i></i>${c.name} <b>${fmt.mm(c.mm)}</b></span>`).concat([`<span class="dry">dry in ${dry} of ${cs.length} cities</span>`, `<span class="dry">${live.sky ? live.sky.net.wet + " of " + live.sky.net.points + " land points in rain" : ""}</span>`]);
+  const row = items.join(""); return `<div class="tr">${row}${row}</div>`; };
+
+// ---- drag the globe sideways
+{ let x0 = null, t0 = 0; const ok = e => e.pointerType === "mouse" && !e.target.closest("a,button,input,label,.glass,.term,.cities,table,details,form,.calc,.rules,.nots");
+  addEventListener("pointerdown", e => { if (!ok(e) || !/^(hero|now|close|wide)$/.test(cur)) return; x0 = e.clientX; t0 = performance.now(); W.dragging = true; document.body.classList.add("grab"); });
+  addEventListener("pointermove", e => { if (x0 == null) return; const dx = e.clientX - x0, now = performance.now(); W.drag += dx * .25; W.dragV = dx * .25 / Math.max(.008, (now - t0) / 1000); x0 = e.clientX; t0 = now; });
+  addEventListener("pointerup", () => { if (x0 == null) return; x0 = null; W.dragging = false; document.body.classList.remove("grab"); }); }
 
 // ---- your spot
 const card = $("#spotCard");
@@ -77,7 +91,7 @@ async function find(addr, quiet){ addr = String(addr || "").trim(); if (!B58.tes
   W.setYou(s); W.go("spot"); if (!quiet) S.cue("pin");
   const url = location.origin + "/?w=" + addr; $("#post").href = "https://x.com/intent/post?text=" + encodeURIComponent("My wallet lives in " + s.country + ". When it rains there, $RAIN pays me.") + "&url=" + encodeURIComponent(url);
   term.print("spot <i>" + fmt.short4(addr) + "</i> → " + s.lat.toFixed(4) + ", " + s.lon.toFixed(4) + " · " + s.country + " · " + (s.round + 1) + " round" + (s.round ? "s" : ""));
-  try { const w = await api("wx", { lat: s.lat.toFixed(2), lon: s.lon.toFixed(2) }); live.wx = w; paintWx(w); } catch (e) { ["pSky", "pLast", "pNext", "pTemp"].forEach(id => set(id, D)); toast("can't read the weather there right now"); } }
+  tagsNow(); try { const w = await api("wx", { lat: s.lat.toFixed(2), lon: s.lon.toFixed(2) }); live.wx = w; paintWx(w); tagsNow(); } catch (e) { ["pSky", "pLast", "pNext", "pTemp"].forEach(id => set(id, D)); toast("can't read the weather there right now"); } }
 function paintWx(w){ const nx = w.next[0];
   set("pSky", w.now.mm > 0 ? fmt.mm(w.now.mm) + " now" : sky(w.now.code)); set("pLast", w.lastHour ? fmt.mm(w.lastHour.mm) : D);
   set("pNext", nx && nx.p != null ? nx.p + "% rain" : D); set("pTemp", w.now.temp != null ? w.now.temp.toFixed(1) + "°C" : D);
